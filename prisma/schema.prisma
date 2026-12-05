@@ -20,7 +20,7 @@ enum typeMovement {
 }
 
 model Product {
-  id          Int      @id @default(autoincrement())
+  id          String   @id @default(uuid())
   name        String   
   description String?
   movements   Movement[]
@@ -30,13 +30,13 @@ model Product {
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
   clientId    Int
-  businessId   Int
-  categoryId  Int
+  businessId  Int
+  categoryId  String
   category    Category @relation(fields: [categoryId], references: [id])
 }
 
 model Category {
-  id          Int      @id @default(autoincrement())
+  id          String   @id @default(uuid())
   name        String   @unique
   description String?
   products    Product[]
@@ -46,8 +46,8 @@ model Category {
 }
 
 model Movement {
-  id         Int      @id @default(autoincrement())
-  productId   Int
+  id          String   @id @default(uuid())
+  productId   String
   product     Product  @relation(fields: [productId], references: [id])
   quantity    Int
   type        typeMovement
