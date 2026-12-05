@@ -26,10 +26,12 @@ model Product {
   movements   Movement[]
   price       Decimal  @db.Decimal(10, 2)
   stock       Int
-  categoryId  Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
+  clientId    Int
+  businessId   Int
+  categoryId  Int
   category    Category @relation(fields: [categoryId], references: [id])
 }
 
