@@ -60,7 +60,7 @@ describe("Teste do middleware de autenticação JWT (RS256)", () => {
     const expiredToken = jwt.sign(
       { sub: "10", email: "user@teste.com", roles: ["USER"] },
       privateKey,
-      { algorithm: "RS256", expiresIn: -10 }
+      { algorithm: "RS256", expiresIn: -10 },
     );
 
     const req = {
@@ -87,7 +87,7 @@ describe("Teste do middleware de autenticação JWT (RS256)", () => {
     const tokenFalso = jwt.sign(
       { sub: "10", email: "user@teste.com", roles: ["USER"] },
       outraChave.privateKey,
-      { algorithm: "RS256", expiresIn: "1h" }
+      { algorithm: "RS256", expiresIn: "1h" },
     );
 
     const req = {
@@ -108,7 +108,7 @@ describe("Teste do middleware de autenticação JWT (RS256)", () => {
     const tokenValido = jwt.sign(
       { sub: "10", email: "user@teste.com", roles: ["ROLE_USER"] },
       privateKey,
-      { algorithm: "RS256", expiresIn: "1h" }
+      { algorithm: "RS256", expiresIn: "1h" },
     );
 
     const req = {
