@@ -13,6 +13,8 @@ Projeto desenvolvido no Lab08 da comunidade Juniando. API em Node.js + Express +
 npm install
 cp .env.example .env   # preencha as variáveis
 npx prisma generate    # gera o client do Prisma em generated/prisma
+npm run db:push        # cria as tabelas no banco de DIRECT_URL
+npm run db:seed        # categorias iniciais
 npm run dev
 ```
 
@@ -27,6 +29,21 @@ Veja [`.env.example`](./.env.example).
 | `PORT`           | Porta do servidor (padrão `3001`) |
 | `DIRECT_URL`     | String de conexão do PostgreSQL   |
 | `JWT_PUBLIC_KEY` | Chave pública (RS256) do JWT      |
+
+Também são lidas `CORS_ORIGIN` (padrão `http://localhost:3000`) e `BUSINESS_ID` (padrão `default`).
+
+## Rotas de produtos
+
+Todas em `/api` e exigem `Authorization: Bearer <token>` do serviço de autenticação.
+
+| Rota                         | Descrição                                     |
+| ---------------------------- | --------------------------------------------- |
+| `GET /categories`            | Categorias ativas                             |
+| `GET /products?status=`      | Lista (`active`, padrão, `inactive` ou `all`) |
+| `GET /products/:id`          | Um produto                                    |
+| `POST /products`             | Cadastra, com estoque zero                    |
+| `PATCH /products/:id`        | Edita (o estoque não é editável)              |
+| `PATCH /products/:id/status` | `{ "active": boolean }` desativa ou reativa   |
 
 ## Documentação da API (Swagger)
 

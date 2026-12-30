@@ -18,10 +18,74 @@ export const openApiSpec = {
   servers: [{ url: "/", description: "Servidor atual" }],
   tags: [
     { name: "Health", description: "Verificação de saúde da API" },
-    { name: "Products", description: "Edição e desativação de produtos" },
+    { name: "Products", description: "Cadastro, consulta, edição e desativação de produtos" },
+    { name: "Categories", description: "Categorias de produtos" },
   ],
   paths: {
+    "/api/categories": {
+      get: {
+        tags: ["Categories"],
+        security: [{ bearerAuth: [] }],
+        summary: "Lista as categorias ativas",
+        responses: { "200": { description: "Lista de categorias (id, name, description)" } },
+      },
+    },
+    "/api/products": {
+      get: {
+        tags: ["Products"],
+        security: [{ bearerAuth: [] }],
+        summary: "Lista os produtos, em ordem de nome",
+        parameters: [
+          {
+            name: "status",
+            in: "query",
+            schema: { type: "string", enum: ["active", "inactive", "all"], default: "active" },
+          },
+        ],
+        responses: { "200": { description: "Lista de produtos" } },
+      },
+      post: {
+        tags: ["Products"],
+        security: [{ bearerAuth: [] }],
+        summary: "Cadastra um produto com estoque zero",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "sku", "price", "minStock", "categoryId"],
+                properties: {
+                  name: { type: "string", example: "Caneta azul" },
+                  sku: { type: "string", example: "CAN-001" },
+                  description: { type: "string", maxLength: 500 },
+                  price: { type: "number", exclusiveMinimum: 0, example: 19.9 },
+                  minStock: { type: "integer", minimum: 0, example: 5 },
+                  categoryId: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Produto cadastrado" },
+          "400": { description: "Dados inválidos" },
+          "404": { description: "Categoria não encontrada" },
+          "409": { description: "SKU já usado" },
+        },
+      },
+    },
     "/api/products/{id}": {
+      get: {
+        tags: ["Products"],
+        security: [{ bearerAuth: [] }],
+        summary: "Busca um produto",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          "200": { description: "Produto" },
+          "404": { description: "Produto não encontrado" },
+        },
+      },
       patch: {
         tags: ["Products"],
         security: [{ bearerAuth: [] }],
