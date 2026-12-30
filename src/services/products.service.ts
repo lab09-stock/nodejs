@@ -1,74 +1,91 @@
-import { prisma } from "../lib/prisma";
-import { Prisma } from "../../generated/prisma/client";
+import { Prisma } from "../../generated/prisma/client.js";
+import { AppError } from "../error/AppError.js";
+import { BUSINESS_ID } from "../lib/business.js";
+import { prisma } from "../lib/prisma.js";
+import type { CreateProductInput, ProductStatusFilter } from "../schemas/product.schema.js";
+import { classifyStock } from "./stock-level.service.js";
 
-export type CreateProductData = {
-  name: string;
-  sku: string;
-  description?: string | undefined;
-  price: number;
-  minStock: number;
-  categoryId: string;
-  businessId: string;
-  clientId: string;
-};
+const SKU_CONFLICT_MESSAGE = "Já existe um produto com este SKU neste negócio";
 
-export class ProductServiceError extends Error {
-  constructor(
-    message: string,
-    public readonly statusCode: number,
-  ) {
-    super(message);
-    this.name = "ProductServiceError";
-  }
+const productInclude = {
+  category: { select: { id: true, name: true } },
+} satisfies Prisma.ProductInclude;
+
+type ProductWithCategory = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+/** Formato de produto devolvido pela API. */
+export function toProductResponse(product: ProductWithCategory) {
+  const stock = product.stock ?? 0;
+  return {
+    id: product.id,
+    name: product.name,
+    sku: product.sku,
+    description: product.description,
+    price: Number(product.price),
+    stock,
+    minStock: product.minStock,
+    // O estoque baixo de cada produto é o mínimo cadastrado nele.
+    stockLevel: classifyStock(stock, product.minStock),
+    active: product.deletedAt === null,
+    category: product.category,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
+  };
 }
 
-export const createProduct = async (dataProduct: CreateProductData) => {
+const statusWhere: Record<ProductStatusFilter, Prisma.ProductWhereInput> = {
+  active: { deletedAt: null },
+  inactive: { deletedAt: { not: null } },
+  all: {},
+};
+
+export async function listProducts(status: ProductStatusFilter) {
+  const products = await prisma.product.findMany({
+    where: { businessId: BUSINESS_ID, ...statusWhere[status] },
+    include: productInclude,
+    orderBy: { name: "asc" },
+  });
+  return products.map(toProductResponse);
+}
+
+export async function getProduct(id: string) {
+  const product = await prisma.product.findFirst({
+    where: { id, businessId: BUSINESS_ID },
+    include: productInclude,
+  });
+  if (!product) throw AppError.notFound("Produto não encontrado");
+  return toProductResponse(product);
+}
+
+/** Cria o produto com estoque zero: a quantidade só muda por movimentações. */
+export async function createProduct(input: CreateProductInput, userId: string) {
   const category = await prisma.category.findFirst({
-    where: {
-      id: dataProduct.categoryId,
-      businessId: dataProduct.businessId,
-      deletedAt: null,
-    },
+    where: { id: input.categoryId, businessId: BUSINESS_ID, deletedAt: null },
     select: { id: true },
   });
-
-  if (!category) {
-    throw new ProductServiceError("Categoria não encontrada para este negócio", 404);
-  }
-
-  const existingProduct = await prisma.product.findUnique({
-    where: {
-      businessId_sku: {
-        businessId: dataProduct.businessId,
-        sku: dataProduct.sku,
-      },
-    },
-    select: { id: true },
-  });
-
-  if (existingProduct) {
-    throw new ProductServiceError("Já existe um produto com este SKU neste negócio", 409);
-  }
+  if (!category) throw AppError.notFound("Categoria não encontrada para este negócio");
 
   try {
-    return await prisma.product.create({
+    const product = await prisma.product.create({
       data: {
-        name: dataProduct.name,
-        sku: dataProduct.sku,
-        ...(dataProduct.description !== undefined ? { description: dataProduct.description } : {}),
-        price: dataProduct.price,
-        minStock: dataProduct.minStock,
+        name: input.name,
+        sku: input.sku,
+        description: input.description ?? null,
+        price: input.price,
+        minStock: input.minStock,
+        categoryId: input.categoryId,
         stock: 0,
-        businessId: dataProduct.businessId,
-        clientId: dataProduct.clientId,
-        categoryId: dataProduct.categoryId,
+        businessId: BUSINESS_ID,
+        clientId: userId,
       },
+      include: productInclude,
     });
+    return toProductResponse(product);
   } catch (error) {
+    // A unicidade (businessId, sku) é garantida pelo banco.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new ProductServiceError("Já existe um produto com este SKU neste negócio", 409);
+      throw AppError.conflict(SKU_CONFLICT_MESSAGE);
     }
-
     throw error;
   }
-};
+}
