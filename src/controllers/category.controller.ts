@@ -1,6 +1,11 @@
 import { categorySchema } from "../schemas/category.schema";
-import { deleteCategory, editCategory } from "../services/category.service";
+import { deleteCategory, editCategory, listCategories } from "../services/category.service";
+import { sendSuccess } from "../lib/response.js";
 import type { Request, Response } from "express";
+
+export const listCategoriesController = async (_req: Request, res: Response) => {
+  return sendSuccess(res, await listCategories());
+};
 
 export const editCategoryController = async (req: Request, res: Response) => {
   try {

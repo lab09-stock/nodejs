@@ -12,7 +12,9 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prepare": "husky",
-    "dev": "npx tsx watch --env-file=.env src/server.ts"
+    "dev": "npx tsx watch --env-file=.env src/server.ts",
+    "db:push": "prisma db push",
+    "db:seed": "npx tsx --env-file=.env prisma/seed.ts"
   },
   "author": "",
   "license": "ISC",

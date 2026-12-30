@@ -1,5 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { prisma } from "../lib/prisma";
+import { BUSINESS_ID } from "../lib/business";
+
+export const listCategories = () =>
+  prisma.category.findMany({
+    where: { businessId: BUSINESS_ID, deletedAt: null },
+    select: { id: true, name: true, description: true },
+    orderBy: { name: "asc" },
+  });
 
 export const editCategory = async (id: string, dataCategory: any) => {
   const existingCategory = await prisma.category.findUnique({
